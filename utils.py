@@ -5,7 +5,49 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-__all__ = ["resolve_rng", "make_index", "sampling_minutes", "seasonal_periods"]
+__all__ = ["resolve_rng", "make_index", "sampling_minutes", "seasonal_periods", "infer_freq"]
+
+
+#: Passi di campionamento (in secondi) e alias pandas corrispondenti.
+_STEP_TO_FREQ: dict[int, str] = {
+    1: "1s",
+    5: "5s",
+    10: "10s",
+    15: "15s",
+    30: "30s",
+    60: "1min",
+    120: "2min",
+    300: "5min",
+    600: "10min",
+    900: "15min",
+    1800: "30min",
+    3600: "1h",
+    7200: "2h",
+    14400: "4h",
+    21600: "6h",
+    43200: "12h",
+    86400: "D",
+    604800: "W",
+}
+
+
+def infer_freq(index: pd.Index, default: str = "D") -> str:
+    """Deduce l'alias pandas della frequenza dall'indice temporale.
+
+    Il passo viene stimato come mediana delle differenze consecutive: e' robusto
+    a timestamp fuori ordine e a buchi isolati.
+    """
+    if not isinstance(index, pd.DatetimeIndex) or len(index) < 2:
+        return default
+    deltas = index.to_series().diff().dropna()
+    if deltas.empty:
+        return default
+    seconds = float(deltas.median().total_seconds())
+    rounded = int(round(seconds))
+    if rounded in _STEP_TO_FREQ:
+        return _STEP_TO_FREQ[rounded]
+    minutes = max(1, int(round(seconds / 60)))
+    return f"{minutes}min"
 
 
 def resolve_rng(seed: int | None) -> np.random.Generator:

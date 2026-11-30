@@ -19,6 +19,7 @@ from .config import (
     SeriesSpec,
     TrendSpec,
 )
+from .evaluation import binary_metrics, comparison_table, confusion_counts
 from .features import (
     add_lagged_features,
     add_rolling_features,
@@ -30,7 +31,13 @@ from .features import (
 )
 from .generator import generate_series, generate_time_series, summarize
 from .presets import energy_demand, iot_sensor, stock_price, web_traffic
-from .utils import make_index, resolve_rng, seasonal_periods
+from .scarcity import (
+    augment_minority_class,
+    fit_from_sample,
+    generate_from_sample,
+    rescale_trend,
+)
+from .utils import infer_freq, make_index, resolve_rng, seasonal_periods
 
 __version__ = "0.1.0"
 

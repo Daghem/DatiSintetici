@@ -14,8 +14,11 @@ quelli reali. `dati-sintetici` costruisce quella struttura in modo
 - ✅ Rumore gaussiano, uniforme, t-Student, random walk, **AR(1)** autocorrelato
 - ✅ Anomalie: spike, level shift, deriva
 - ✅ Serie multivariate correlate tramite un fattore latente condiviso
+- ✅ **Adattamento a un campione reale**: i parametri del generatore si stimano su 5-10 osservazioni reali (`fit_from_sample`)
+- ✅ **Bilanciamento delle classi scarsissime**: la classe minoritaria viene arricchita con dati sintetici (`augment_minority_class`)
 - ✅ Feature engineering pronta per ML: lag, rolling statistics, encodings ciclici del calendario
 - ✅ Split cronologico train/test (niente shuffle: si addestra sul passato e si testa sul futuro)
+- ✅ Metriche di classificazione binaria (macro F1, recall sulla classe positiva) senza dipendenze extra
 - ✅ Riproducibilità totale via `seed`
 
 Dipendenze: **numpy** e **pandas**. Nient'altro.
@@ -156,6 +159,43 @@ df = generate_time_series(
 
 I preset sono normali `ChannelSpec`: modificali liberamente.
 
+### Partire da un campione reale
+
+Il caso in cui i dati sintetici servono davvero: ho poche osservazioni
+reali e mi servono molti esempi della stessa natura.
+
+```python
+from dati_sintetici import fit_from_sample, generate_from_sample, augment_minority_class
+
+# 1. il generatore impara dal campione reale
+spec = fit_from_sample(campione_reale, freq="1h")
+#    -> trend lineare, stagionalita' giornaliera, rumore AR(1) con la sua rho
+
+# 2. nuove osservazioni con la stessa struttura
+nuove = generate_from_sample(campione_reale, n=500, seed=0)
+
+# 3. un dataset etichettato con la classe scarsa arricchita
+bilanciato = augment_minority_class(
+    frame, label_col="label", value_col="value", target_ratio=1.0
+)
+```
+
+Il limite è dichiarato: con meno di due cicli stagionali nel campione la
+stagionalità non è stimabile e viene omessa.
+
+### Metriche
+
+```python
+from dati_sintetici import binary_metrics, comparison_table
+
+metrics = binary_metrics(y_true, y_pred, positive_label="Difettoso")
+# -> macro_f1, f1_positive, recall, precision, accuracy, tp/fp/tn/fn
+```
+
+`macro_f1` e `recall` sulla classe positiva sono la metrica giusta quando la
+classe scarsa e' quella che costa: un classificatore che prevede quasi sempre
+"ok" ha accuracy alta e recall zero.
+
 ---
 
 ## Uso per machine learning
@@ -259,19 +299,18 @@ MAE baseline 'ultimo valore': 6.77
 ## Struttura del progetto
 
 ```
-DatiSintetici/
-├── src/dati_sintetici/
-│   ├── config.py      # dataclass di configurazione (TrendSpec, ChannelSpec, ...)
-│   ├── components.py  # trend, stagionalità, rumore, anomalie, fattore latente
-│   ├── generator.py   # orchestrazione: SeriesSpec -> DataFrame
-│   ├── features.py    # lag, rolling, calendario, dataset supervisionati
-│   ├── presets.py     # configurazioni pronte (demand, traffic, sensor, price)
-│   └── utils.py       # seed, indice temporale, periodi stagionali
-├── tests/             # 59 test (pytest)
-├── examples/          # script runnabili
-├── pyproject.toml
-└── README.md
+dati_sintetici/
+├── config.py      # dataclass di configurazione (TrendSpec, ChannelSpec, ...)
+├── components.py  # trend, stagionalità, rumore, anomalie, fattore latente
+├── generator.py   # orchestrazione: SeriesSpec -> DataFrame
+├── features.py    # lag, rolling, calendario, dataset supervisionati
+├── scarcity.py    # adattamento a un campione reale, bilanciamento classi
+├── evaluation.py  # metriche di classificazione binaria (macro F1, recall)
+├── presets.py     # configurazioni pronte (demand, traffic, sensor, price)
+└── utils.py       # seed, indice temporale, periodi stagionali
 ```
+
+I test stanno nella cartella `tests/` del repository (`pytest`).
 
 ---
 

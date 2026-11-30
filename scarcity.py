@@ -140,7 +140,6 @@ def fit_from_sample(
     residual = values - matrix @ beta
 
     intercept, slope = float(beta[0]), float(beta[1])
-    trend = intercept + slope * tn
 
     noise_scale = float(np.std(residual))
     signal_scale = float(np.std(values))

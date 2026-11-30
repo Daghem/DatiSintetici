@@ -67,8 +67,18 @@ __all__ = [
     "make_supervised_frame",
     "make_classification",
     "time_train_test_split",
+    # dati scarsi: adattamento al campione e bilanciamento
+    "fit_from_sample",
+    "generate_from_sample",
+    "augment_minority_class",
+    "rescale_trend",
+    # metriche
+    "binary_metrics",
+    "confusion_counts",
+    "comparison_table",
     # utilities
     "seasonal_periods",
+    "infer_freq",
     "make_index",
     "resolve_rng",
 ]
